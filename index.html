@@ -57,7 +57,7 @@
   .cats button:active,.who button:active{transform:scale(.97)}
 
   /* history */
-  .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .totals{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
   .tot{border-radius:var(--r);padding:12px 14px}
   .tot small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
   .tot b{font:600 24px ui-serif,Georgia,serif}
@@ -154,8 +154,7 @@
     <button id="mPrev">‹</button><strong id="mLabel"></strong><button id="mNext">›</button>
   </div>
   <div class="totals">
-    <div class="tot toka"><small>toka</small><b id="tToka">$0</b></div>
-    <div class="tot priv"><small>Private</small><b id="tPriv">$0</b></div>
+    <div class="tot priv"><small>Spent this month</small><b id="tPriv">$0</b></div>
   </div>
   <div class="bycat" id="byCat"></div>
   <div id="list"></div>
@@ -359,7 +358,7 @@ function addItem(who, cat){
   if(db.url) queue({action:'add', ...item, for:who});
   $('#amount').value=''; $('#note').value=''; $('#date').value=today(); cur='USD'; renderCurChips();
   $('#cats').classList.remove('on'); $('#bPriv').classList.remove('open');
-  toast(`${fmt(a,cur)} · ${who==='toka'?'toka':item.category}`, item.id);
+  toast(`${fmt(a,item.currency)} · ${who==='toka'?'toka':item.category}`, item.id);
 }
 $('#bToka').onclick = ()=> addItem('toka');
 $('#bPriv').onclick = ()=>{
@@ -415,10 +414,8 @@ function byDay(items, empty){
 function renderHist(){
   const [y,m] = month.split('-').map(Number);
   $('#mLabel').textContent = new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-  const items = db.items.filter(i=>i.date.startsWith(month)).sort(sortNew);
-  const sum = f => items.filter(f).reduce((s,i)=>s+(i.usd||0),0);
-  $('#tToka').textContent = fmt(sum(i=>i.who==='toka'));
-  $('#tPriv').textContent = fmt(sum(i=>i.who==='private'));
+  const items = db.items.filter(i=>i.who==='private' && i.date.startsWith(month)).sort(sortNew);
+  $('#tPriv').textContent = fmt(items.reduce((s,i)=>s+(i.usd||0),0));
 
   const by = {};
   items.filter(i=>i.who==='private').forEach(i=>{ by[i.category]=(by[i.category]||0)+(i.usd||0); });
