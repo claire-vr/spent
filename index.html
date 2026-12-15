@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spent">
+<meta name="theme-color" content="#f4efe6">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Spent</title>
+<style>
+  :root{
+    --bg:#f4efe6; --card:#fffdf9; --ink:#2b2622; --muted:#8a8178; --line:#e4dccf;
+    --toka:#c0542a; --toka-soft:#f6e3da; --priv:#4f6b58; --priv-soft:#e2ebe4;
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+  main{max-width:520px;margin:0 auto;padding:12px 18px}
+  h1{font:600 28px/1.1 ui-serif,Georgia,serif;margin:10px 0 14px;letter-spacing:-.3px}
+  .view{display:none}.view.on{display:block}
+
+  /* amount */
+  .amount-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .amount-row{display:flex;align-items:baseline;gap:8px}
+  .cur-sym{font:500 34px ui-serif,Georgia,serif;color:var(--muted)}
+  #amount{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);
+    font:600 46px/1.1 ui-serif,Georgia,serif;padding:0}
+  #amount::placeholder{color:#cfc6b9}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;
+    font-size:14px;color:var(--ink)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .usd-hint{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+  .meta{display:flex;gap:8px;margin-top:12px}
+  .meta input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;
+    padding:10px 12px;font:inherit;font-size:15px;color:var(--ink)}
+  .meta input[type=date]{flex:0 0 140px}
+
+  /* who */
+  .label{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 2px 8px}
+  .who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .who button{border:0;border-radius:var(--r);padding:20px 10px;font:600 20px ui-serif,Georgia,serif}
+  .b-toka{background:var(--toka);color:#fff}
+  .b-priv{background:var(--priv);color:#fff}
+  .b-priv.open{outline:3px solid var(--priv-soft)}
+  .cats{display:none;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .cats.on{display:grid}
+  .cats button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 4px;
+    font-size:13px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px}
+  .cats button{padding:16px 6px;font-size:15px}
+  .cats button:active,.who button:active{transform:scale(.97)}
+
+  /* history */
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .tot{border-radius:var(--r);padding:12px 14px}
+  .tot small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+  .tot b{font:600 24px ui-serif,Georgia,serif}
+  .tot.toka{background:var(--toka-soft);color:var(--toka)}
+  .tot.priv{background:var(--priv-soft);color:var(--priv)}
+  .monthnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+  .monthnav button{border:0;background:none;font-size:22px;color:var(--ink);padding:4px 12px}
+  .monthnav strong{font:600 18px ui-serif,Georgia,serif}
+  .bycat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 14px;margin-bottom:14px}
+  .bycat div{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
+  .bycat div:last-child{border:0}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+  .item:last-child{border:0}
+  .dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:16px 4px 6px;font-variant-numeric:tabular-nums}
+  .dayhead:first-child{margin-top:4px}
+  .list+.dayhead{margin-top:16px}
+  .dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+  .item .t{flex:1;min-width:0}
+  .item .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .t small{color:var(--muted);font-size:12px}
+  .item .a{text-align:right;font-variant-numeric:tabular-nums}
+  .item .a small{display:block;color:var(--muted);font-size:12px}
+  .del{border:0;background:none;color:#b9b0a5;font-size:18px;padding:4px}
+  .empty{padding:24px;text-align:center;color:var(--muted)}
+
+  /* settings */
+  .set{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+  .set h3{margin:0 0 8px;font:600 17px ui-serif,Georgia,serif}
+  .set p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+  .rate{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .rate label{flex:0 0 120px;font-size:14px}
+  .rate input,.set textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;background:var(--bg)}
+  .set textarea{width:100%;min-height:200px;font-size:14px}
+  .btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-size:15px;background:var(--ink);color:#fff;margin:4px 6px 0 0}
+  .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+
+  /* tabs + toast */
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(244,239,230,.94);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    display:flex;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;border:0;background:none;font-size:12px;color:var(--muted);padding:6px 0;
+    display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button span{font-size:21px}
+  nav button.on{color:var(--ink);font-weight:600}
+  #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-80px);
+    background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;
+    transition:transform .25s;z-index:9;white-space:nowrap}
+  #toast.on{transform:translate(-50%,0)}
+  #toast button{border:0;background:none;color:#f2c4ae;font:inherit;margin-left:10px;padding:0}
+  .sync{font-size:12px;color:var(--muted);margin:-8px 2px 12px;min-height:16px}
+  .sync.warn{color:var(--toka)}
+  .move-head{background:var(--toka-soft);color:var(--toka);border-radius:var(--r);padding:14px;margin-bottom:12px}
+  .move-head small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+  .move-head b{font:600 28px ui-serif,Georgia,serif}
+  .move-head p{margin:6px 0 0;font-size:13px;color:var(--ink);opacity:.75}
+  .btn.toka{background:var(--toka)}
+  .rate input.wide{flex:1}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<main>
+
+<!-- ADD -->
+<section class="view on" id="v-add">
+  <h1>New expense</h1>
+  <div class="sync" id="sync"></div>
+  <div class="amount-card">
+    <div class="amount-row">
+      <span class="cur-sym" id="sym">$</span>
+      <input id="amount" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+    </div>
+    <div class="chips" id="curChips"></div>
+    <div class="usd-hint" id="usdHint"></div>
+  </div>
+  <div class="meta">
+    <input id="note" type="text" placeholder="Note (optional)" autocomplete="off">
+    <input id="date" type="date">
+  </div>
+
+  <div class="label">For</div>
+  <div class="who">
+    <button class="b-toka" id="bToka">toka</button>
+    <button class="b-priv" id="bPriv">Private</button>
+  </div>
+  <div class="cats" id="cats"></div>
+</section>
+
+<!-- HISTORY -->
+<section class="view" id="v-hist">
+  <h1>History</h1>
+  <div class="monthnav">
+    <button id="mPrev">‹</button><strong id="mLabel"></strong><button id="mNext">›</button>
+  </div>
+  <div class="totals">
+    <div class="tot toka"><small>toka</small><b id="tToka">$0</b></div>
+    <div class="tot priv"><small>Private</small><b id="tPriv">$0</b></div>
+  </div>
+  <div class="bycat" id="byCat"></div>
+  <div id="list"></div>
+</section>
+
+<!-- TOKA TO MOVE -->
+<section class="view" id="v-toka">
+  <h1>toka to move</h1>
+  <div class="move-head">
+    <small>Not yet in the toka app</small>
+    <b id="moveTotal">$0</b>
+    <p id="moveCount"></p>
+  </div>
+  <div id="moveList"></div>
+  <div style="margin-top:12px">
+    <button class="btn ghost" id="copyMove">Copy list</button>
+    <button class="btn toka" id="markMoved">Mark all as moved</button>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="view" id="v-set">
+  <h1>Settings</h1>
+  <div class="set">
+    <h3>Google Sheet</h3>
+    <p>Paste the web app URL and the key from your Spent sheet's Apps Script. Your expenses then sync to the sheet, and the Shortcut widget adds to the same list.</p>
+    <div class="rate"><input class="wide" id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+    <div class="rate"><input class="wide" id="apiKey" placeholder="Key (spent-…)" autocomplete="off"></div>
+    <button class="btn" id="saveApi">Connect</button>
+    <button class="btn ghost" id="syncNow">Sync now</button>
+  </div>
+  <div class="set" id="ratesCard">
+    <h3>Exchange rates</h3>
+    <p>Used to show totals in dollars. Each expense also keeps its original amount and currency.</p>
+    <div id="rates"></div>
+  </div>
+  <div class="set">
+    <h3>Private categories</h3>
+    <p>One category per line. If you change them, change the list in your Shortcut too.</p>
+    <textarea id="catEdit"></textarea>
+    <button class="btn" id="saveCats">Save categories</button>
+  </div>
+  <div class="set">
+    <h3>Your data</h3>
+    <p>Export a copy whenever you like.</p>
+    <button class="btn" id="exportCsv">Export CSV</button>
+    <button class="btn ghost" id="exportJson">Backup (JSON)</button>
+    <button class="btn ghost" id="importJson">Restore backup</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button class="on" data-v="add"><span>＋</span>Add</button>
+  <button data-v="hist"><span>☰</span>History</button>
+  <button data-v="toka"><span>⇢</span>toka</button>
+  <button data-v="set"><span>⚙︎</span>Settings</button>
+</nav>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'spent.v1';
+
+const DEFAULT_CATS = ['Groceries','House','Utilities','Eating out','Health','Clothes','Going out','Travel','Gifts','Other'];
+const OLD_DEFAULT_CATS = [
+  '🛒 Groceries','🏠 House','⚡ Generator','🛢️ Mazout','💡 EDL & water','📶 Phone & internet',
+  '🍽️ Eating out','🚕 Transport','💊 Health','👕 Clothes','🎉 Going out','✈️ Travel','🎁 Gifts','📦 Other'
+];
+const MERGED_INTO_UTILITIES = ['Generator','Mazout','EDL & water','Phone & internet'];
+const DEFAULT_CURS = [
+  {code:'USD', sym:'$',  rate:1},
+  {code:'LBP', sym:'LL', rate:89500},
+  {code:'EUR', sym:'€',  rate:0.95}
+];
+
+const plain = c => String(c||'').replace(/^[^\p{L}\p{N}]+\s*/u,'').trim();
+
+let db = load();
+function load(){
+  let d = null;
+  try{ d = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!d || !d.items) d = {items:[], cats:DEFAULT_CATS.slice(), curs:DEFAULT_CURS.map(c=>({...c}))};
+  if(JSON.stringify(d.cats) === JSON.stringify(OLD_DEFAULT_CATS)) d.cats = DEFAULT_CATS.slice();
+  d.cats = (d.cats||DEFAULT_CATS).map(plain).filter(Boolean);
+  d.items.forEach(i=>{
+    i.category = plain(i.category);
+    if(MERGED_INTO_UTILITIES.includes(i.category)) i.category = 'Utilities';
+  });
+  d.outbox = d.outbox || [];
+  d.url = d.url || ''; d.key = d.key || '';
+  return d;
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('Could not save on this device'); } }
+
+/* ---------- sync with Google Sheet ---------- */
+let syncState = '';   // '', 'ok', 'busy', 'offline', 'error'
+async function api(body){
+  const r = await fetch(db.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({...body, key:db.key})});
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error||'error');
+  return j;
+}
+let flushing = false;
+async function flush(){
+  if(!db.url || flushing) return;
+  flushing = true;
+  try{
+    while(db.outbox.length){ await api(db.outbox[0]); db.outbox.shift(); save(); }
+  }catch(e){ syncState = /wrong key/.test(e.message) ? 'error' : 'offline'; }
+  flushing = false; renderSync();
+}
+async function pull(){
+  if(!db.url) return;
+  syncState = 'busy'; renderSync();
+  await flush();
+  if(db.outbox.length) return;
+  try{
+    const r = await fetch(db.url + '?action=list&key=' + encodeURIComponent(db.key));
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error);
+    db.items = j.items.map(i=>({...i, currency:i.currency||'USD', usd: i.usd==null ? +toUSD(i.amount,i.currency||'USD').toFixed(2) : i.usd}));
+    Object.entries(j.rates||{}).forEach(([code,rate])=>{
+      const c = db.curs.find(x=>x.code===code);
+      if(c) c.rate = rate; else db.curs.push({code, sym:code+' ', rate});
+    });
+    save(); syncState = 'ok';
+    renderCurChips(); renderRates(); renderHist(); renderMove();
+  }catch(e){ syncState = /wrong key/.test(e.message) ? 'error' : 'offline'; }
+  renderSync();
+}
+function queue(op){ db.outbox.push(op); save(); flush().then(renderSync); }
+function renderSync(){
+  const el = $('#sync'); const n = db.outbox.length;
+  el.classList.remove('warn');
+  if(!db.url){ el.textContent = 'Saved on this phone only · connect your sheet in Settings'; return; }
+  if(syncState==='error'){ el.textContent = 'Sheet refused the key · check Settings'; el.classList.add('warn'); return; }
+  if(n){ el.textContent = `${n} waiting to sync · will retry`; el.classList.add('warn'); return; }
+  el.textContent = syncState==='busy' ? 'Syncing…' : syncState==='offline' ? 'Offline · saved on phone' : '✓ Synced with your sheet';
+}
+
+/* ---------- add view ---------- */
+let cur = 'USD';
+const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+$('#date').value = today();
+
+function curObj(code){ return db.curs.find(c=>c.code===code) || {code, sym:code+' ', rate:1}; }
+function parseAmt(){ const v = $('#amount').value.replace(/\s/g,'').replace(/,/g,'.'); const n = parseFloat(v); return isFinite(n)? n : NaN; }
+function toUSD(amount, code){ const r = curObj(code).rate; return r ? amount / r : amount; }
+function fmt(n, code='USD'){
+  const c = curObj(code);
+  const dec = code==='LBP' ? 0 : (Math.abs(n) >= 1000 ? 0 : 2);
+  const s = n.toLocaleString('en-US',{minimumFractionDigits:dec, maximumFractionDigits:dec});
+  return code==='LBP' ? s+' LL' : c.sym + s;
+}
+function catLabel(name){ return name || 'Other'; }
+
+function renderCurChips(){
+  $('#curChips').innerHTML = db.curs.map(c=>`<button class="chip ${c.code===cur?'on':''}" data-c="${c.code}">${c.code}</button>`).join('')
+    + `<button class="chip" data-c="+">Other…</button>`;
+  $('#sym').textContent = cur==='LBP' ? 'LL' : curObj(cur).sym.trim();
+  updateHint();
+}
+$('#curChips').addEventListener('click', e=>{
+  const b = e.target.closest('.chip'); if(!b) return;
+  if(b.dataset.c==='+'){
+    const code = (prompt('Currency code (e.g. GBP, AED, TRY)')||'').trim().toUpperCase();
+    if(!code) return;
+    if(!db.curs.find(c=>c.code===code)){
+      const rate = parseFloat((prompt(`How many ${code} for 1 USD?`)||'').replace(',','.'));
+      const r = isFinite(rate)&&rate>0 ? rate : 1;
+      db.curs.push({code, sym:code+' ', rate:r}); save(); renderRates();
+      if(db.url) queue({action:'rates', rates:{[code]:r}});
+    }
+    cur = code;
+  } else cur = b.dataset.c;
+  renderCurChips();
+});
+$('#amount').addEventListener('input', updateHint);
+function updateHint(){
+  const a = parseAmt();
+  $('#usdHint').textContent = (cur!=='USD' && a>0) ? '≈ ' + fmt(toUSD(a,cur)) : '';
+}
+
+function renderCats(){
+  $('#cats').innerHTML = db.cats.map((c,i)=>`<button data-i="${i}">${esc(c)}</button>`).join('');
+}
+
+function addItem(who, cat){
+  const a = parseAmt();
+  if(!(a>0)){ $('#amount').focus(); toast('Enter an amount first'); return; }
+  const item = {
+    id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    date: $('#date').value || today(),
+    amount: a, currency: cur, usd: +toUSD(a,cur).toFixed(2),
+    who, category: who==='toka' ? '' : plain(cat), note: $('#note').value.trim(),
+    created: new Date().toISOString()
+  };
+  db.items.push(item); save();
+  if(db.url) queue({action:'add', ...item, for:who});
+  $('#amount').value=''; $('#note').value=''; $('#date').value=today(); cur='USD'; renderCurChips();
+  $('#cats').classList.remove('on'); $('#bPriv').classList.remove('open');
+  toast(`${fmt(a,cur)} · ${who==='toka'?'toka':item.category}`, item.id);
+}
+$('#bToka').onclick = ()=> addItem('toka');
+$('#bPriv').onclick = ()=>{
+  if(!(parseAmt()>0)){ $('#amount').focus(); toast('Enter an amount first'); return; }
+  $('#cats').classList.toggle('on'); $('#bPriv').classList.toggle('open');
+  $('#amount').blur();
+};
+$('#cats').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  addItem('private', db.cats[+b.dataset.i]);
+});
+
+function removeItem(id){
+  db.items = db.items.filter(i=>i.id!==id);
+  const pending = db.outbox.findIndex(o=>o.action==='add' && o.id===id);
+  if(pending>=0){ db.outbox.splice(pending,1); save(); }
+  else { save(); if(db.url) queue({action:'delete', id}); }
+}
+
+/* ---------- toast with undo ---------- */
+let tTimer;
+function toast(msg, undoId){
+  const t = $('#toast');
+  t.innerHTML = esc(msg) + (undoId ? ` <button id="undo">Undo</button>` : '');
+  t.classList.add('on'); clearTimeout(tTimer);
+  tTimer = setTimeout(()=>t.classList.remove('on'), undoId? 4000 : 2000);
+  if(undoId) $('#undo').onclick = ()=>{ removeItem(undoId); t.classList.remove('on'); renderHist(); renderMove(); };
+}
+
+/* ---------- history ---------- */
+let month = today().slice(0,7);
+function shiftMonth(d){ const [y,m]=month.split('-').map(Number); const x=new Date(y,m-1+d,1); month = x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); renderHist(); }
+$('#mPrev').onclick=()=>shiftMonth(-1); $('#mNext').onclick=()=>shiftMonth(1);
+
+const sortNew = (a,b)=> b.date.localeCompare(a.date) || String(b.created).localeCompare(String(a.created));
+const dayLabel = d => new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+function itemRow(i){
+  return `<div class="item">
+    <span class="dot" style="background:${i.who==='toka'?'var(--toka)':'var(--priv)'}"></span>
+    <div class="t"><div>${i.who==='toka'?'toka':esc(catLabel(i.category))}</div>
+      ${i.note?`<small>${esc(i.note)}</small>`:''}</div>
+    <div class="a">${fmt(i.amount,i.currency)}${i.currency!=='USD'?`<small>≈ ${fmt(i.usd)}</small>`:''}</div>
+    <button class="del" data-id="${i.id}" aria-label="Delete">✕</button>
+  </div>`;
+}
+function byDay(items, empty){
+  if(!items.length) return `<div class="list"><div class="empty">${empty}</div></div>`;
+  const days = [];
+  items.forEach(i=>{ const d = days[days.length-1]; if(d && d.date===i.date) d.items.push(i); else days.push({date:i.date, items:[i]}); });
+  return days.map(d=>`<div class="dayhead"><span>${dayLabel(d.date)}</span><span>${fmt(d.items.reduce((s,i)=>s+(i.usd||0),0))}</span></div>
+    <div class="list">${d.items.map(itemRow).join('')}</div>`).join('');
+}
+function renderHist(){
+  const [y,m] = month.split('-').map(Number);
+  $('#mLabel').textContent = new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const items = db.items.filter(i=>i.date.startsWith(month)).sort(sortNew);
+  const sum = f => items.filter(f).reduce((s,i)=>s+(i.usd||0),0);
+  $('#tToka').textContent = fmt(sum(i=>i.who==='toka'));
+  $('#tPriv').textContent = fmt(sum(i=>i.who==='private'));
+
+  const by = {};
+  items.filter(i=>i.who==='private').forEach(i=>{ by[i.category]=(by[i.category]||0)+(i.usd||0); });
+  const rows = Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  $('#byCat').style.display = rows.length? '' : 'none';
+  $('#byCat').innerHTML = rows.map(([c,v])=>`<div><span>${esc(catLabel(c))}</span><span>${fmt(v)}</span></div>`).join('');
+  $('#list').innerHTML = byDay(items, 'Nothing this month yet');
+}
+function onDelete(e){
+  const b = e.target.closest('.del'); if(!b) return;
+  if(confirm('Delete this expense?')){ removeItem(b.dataset.id); renderHist(); renderMove(); }
+}
+$('#list').addEventListener('click', onDelete);
+$('#moveList').addEventListener('click', onDelete);
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- toka to move ---------- */
+const tokaItems = () => db.items.filter(i=>i.who==='toka').sort((a,b)=> a.date.localeCompare(b.date));
+function renderMove(){
+  const items = tokaItems();
+  $('#moveTotal').textContent = fmt(items.reduce((s,i)=>s+(i.usd||0),0));
+  $('#moveCount').textContent = items.length ? `${items.length} expense${items.length>1?'s':''} to copy into the toka app` : 'All caught up';
+  $('#moveList').innerHTML = byDay(items, 'Nothing waiting');
+  $('#markMoved').disabled = $('#copyMove').disabled = !items.length;
+}
+$('#copyMove').onclick = async ()=>{
+  const txt = tokaItems().map(i=>[i.date, i.amount, i.currency, i.note].join('\t')).join('\n');
+  try{ await navigator.clipboard.writeText(txt); toast('List copied'); }catch(e){ toast('Could not copy'); }
+};
+$('#markMoved').onclick = ()=>{
+  const ids = tokaItems().map(i=>i.id);
+  if(!ids.length || !confirm(`Remove these ${ids.length} toka expenses from Spent? They stay in your sheet, marked as moved.`)) return;
+  db.items = db.items.filter(i=>!ids.includes(i.id)); save();
+  if(db.url) queue({action:'moved', ids});
+  renderMove(); renderHist(); toast('Marked as moved');
+};
+
+/* ---------- settings ---------- */
+function renderRates(){
+  $('#rates').innerHTML = db.curs.filter(c=>c.code!=='USD').map(c=>
+    `<div class="rate"><label>1 USD = </label><input inputmode="decimal" data-c="${c.code}" value="${c.rate}"><span>${c.code}</span></div>`).join('');
+}
+$('#rates').addEventListener('change', e=>{
+  const c = curObj(e.target.dataset.c); const r = parseFloat(e.target.value.replace(',','.'));
+  if(r>0){ c.rate = r; save(); toast('Rate saved'); updateHint(); if(db.url) queue({action:'rates', rates:{[c.code]:r}}); }
+});
+$('#saveCats').onclick = ()=>{
+  const lines = $('#catEdit').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!lines.length) return;
+  db.cats = lines.map(plain).filter(Boolean);
+  save(); renderCats(); $('#catEdit').value = db.cats.join('\n'); toast('Categories saved');
+};
+$('#saveApi').onclick = async ()=>{
+  const url = $('#apiUrl').value.trim(), key = $('#apiKey').value.trim();
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){ toast('That URL should end in /exec'); return; }
+  const first = !db.url;
+  db.url = url; db.key = key;
+  // send what's already on the phone up to the sheet (duplicates are ignored)
+  if(first) db.items.forEach(i=>{ if(!db.outbox.some(o=>o.id===i.id)) db.outbox.push({action:'add', ...i, for:i.who}); });
+  save(); await pull();
+  toast(syncState==='ok' ? 'Connected to your sheet' : syncState==='error' ? 'Wrong key' : 'Could not reach the sheet');
+};
+$('#syncNow').onclick = ()=> pull();
+
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+$('#exportCsv').onclick = ()=>{
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const rows = [['date','for','category','amount','currency','usd','note']]
+    .concat(db.items.slice().sort((a,b)=>a.date.localeCompare(b.date))
+      .map(i=>[i.date,i.who,i.category,i.amount,i.currency,i.usd,i.note]));
+  download(`spent-${today()}.csv`, rows.map(r=>r.map(q).join(',')).join('\n'), 'text/csv');
+};
+$('#exportJson').onclick = ()=> download(`spent-backup-${today()}.json`, JSON.stringify({items:db.items,cats:db.cats,curs:db.curs},null,1), 'application/json');
+$('#importJson').onclick = ()=> $('#importFile').click();
+$('#importFile').onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!d.items) throw 0;
+    if(confirm(`Add ${d.items.length} expenses from this backup?`)){
+      const have = new Set(db.items.map(i=>i.id));
+      d.items.filter(i=>!have.has(i.id)).forEach(i=>{
+        i.category = plain(i.category); db.items.push(i);
+        if(db.url) db.outbox.push({action:'add', ...i, for:i.who});
+      });
+      save(); flush(); renderHist(); renderMove(); toast('Backup restored');
+    }
+  }catch(_){ toast('That file is not a Spent backup'); }
+};
+
+/* ---------- tabs ---------- */
+document.querySelector('nav').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+b.dataset.v));
+  if(b.dataset.v==='hist') renderHist();
+  if(b.dataset.v==='toka') renderMove();
+  if(b.dataset.v==='add') setTimeout(()=>$('#amount').focus(), 50);
+});
+
+function init(){
+  renderCurChips(); renderCats(); renderRates(); renderHist(); renderMove(); renderSync();
+  $('#catEdit').value = db.cats.join('\n');
+  $('#apiUrl').value = db.url; $('#apiKey').value = db.key;
+  save(); pull();
+}
+init();
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') pull(); });
+window.addEventListener('online', ()=> pull());
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
